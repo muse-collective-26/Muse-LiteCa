@@ -25,8 +25,9 @@ NONE = "None (never switch)"
 # A few-step distill by its name: a step count not followed by more digits (8step, 4to8step, _4step; NOT the training
 # checkpoints "V16-step00002250"), or a distill word. "Turbo" on its own does not count: Andy's "Emma Turbo" LoRAs are
 # character LoRAs.
+# [2026-12-17] + Pika flex (Andy: pika_h3_flex_ref2va_v1_bf16 is a few-step LoRA but its name has no step word)
 RULE = re.compile(r"(\d+(?:to\d+)?[ _-]?step(?!\d)|lightx2v|dmad|anyflow|(?<![a-z])lcm(?![a-z])|opsd|distill|"
-                  r"lightning|hyper[ _-]?sd)", re.I)
+                  r"lightning|hyper[ _-]?sd|pika[ _-]?h3[ _-]?flex)", re.I)
 
 
 def lora_names() -> list[str]:
