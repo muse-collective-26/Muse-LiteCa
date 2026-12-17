@@ -1,0 +1,13 @@
+[project]
+name = "muse-liteca"
+description = "Muse LiteCa: LiteCa feature caching for MiniMax H3 - more sampling steps in less time. A node you plug in on the model line."
+version = "0.1.0"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/muse-collective-26/Muse-LiteCa"
+
+[tool.comfy]
+PublisherId = "musecollective"
+DisplayName = "Muse LiteCa"
