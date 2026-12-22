@@ -1,6 +1,3 @@
-// [2026-12-17] Muse LiteCa - the LiteCa speed-up node in Muse Collective styling (Andy: "make ours look like Muse Collective styling").
-// Look copied from Muse Save Video (Director 2.1 boxes, Standard grey). The ComfyUI widgets stay (the workflow saves them)
-// but are hidden; the panel edits them. The last run's report arrives on "muse.liteca.report".
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 
@@ -64,7 +61,7 @@ function stopKeys(input) {
   return input;
 }
 
-function hideWidget(widget) {   // the Director 2.1 way (as Muse Save Video)
+function hideWidget(widget) {
   if (!widget) return;
   widget.hidden = true;
   widget.options ??= {};
@@ -82,14 +79,12 @@ function box(kind, index, title) {
   return b;
 }
 
-const NAMES = { settings: "speed", turbo_lora: "turbo LoRA", switch_at: "switch at (steps)" };   // [2026-12-17]
+const NAMES = { settings: "speed", turbo_lora: "turbo LoRA", switch_at: "switch at (steps)" };
 function nice(name) {
   return NAMES[name] || name.replace(/_/g, " ");
 }
-// [2026-12-17] the Turbo switch first (its inputs are last in the node so saved workflows keep their values)
 const FIRST = ["turbo_lora", "switch_at", "settings"];
 
-// one Muse row per ComfyUI widget: combo -> select, number -> number box, text -> text box
 function widgetRow(node, w, refresh) {
   const r = el("div", `${P}-box-row`);
   const label = el("label", null, nice(w.name));
@@ -101,7 +96,6 @@ function widgetRow(node, w, refresh) {
     for (const v of (typeof w.options?.values === "function" ? w.options.values() : w.options?.values) || []) {
       const o = el("option", null, String(v)); o.value = v; input.append(o);
     }
-    // [2026-12-17] a blank / unknown saved choice (new input on an old node) -> the first option (Auto for turbo LoRA)
     if (input.options.length && ![...input.options].some((o) => o.value === String(w.value))) w.value = input.options[0].value;
     input.value = w.value;
     input.addEventListener("change", () => set(input.value));
@@ -217,7 +211,6 @@ app.registerExtension({
       const panel = buildPanel(this, advancedNames);
       panel.hide();
       const widget = this.addDOMWidget("muse_liteca_panel", "muse_liteca_panel", panel.root, { serialize: false, hideOnZoom: false });
-      // fixed heights per state (no measuring - avoids the DOM-widget resize loop)
       let open = false, reported = false;
       const height = () => 70 + (46 + panel.mainCount * ROW + 44) + (48 + (open ? panel.advCount * ROW : 0)) + (reported ? 330 : 90) + 30;
       widget.computeSize = (width) => [width, height()];

@@ -1,14 +1,3 @@
-"""[2026-12-17] Muse LiteCa Turbo switch - finds the Turbo (few-step) LoRA among the LoRAs already on the model.
-
-Andy: "it isn't loading the LoRA in the node, it's just recognising it ... auto recognition". The LoRA loaders before
-the node stay as they are; this only works out which of the model's weight patches came from a Turbo LoRA file, by
-comparing a fingerprint of each patch tensor (shape + first 16 values) with the tensors in the file. At sampling time
-run.py takes exactly those patches off for runs at or above "switch at" steps (and caches), and leaves everything as
-it is below (a normal Turbo run, no cache).
-
-Tested offline 2026-12-17: pika_h3_flex_turbo_8step_hd_ref2va + h3_character_swap_v1.5 + Emma Turbo V2 loaded
-together -> 208 of 208 Pika patches found, 0 of the others; Emma is not even a candidate.
-"""
 from __future__ import annotations
 
 import logging
@@ -22,10 +11,6 @@ logger = logging.getLogger("muse_liteca")
 AUTO = "Auto (find it)"
 NONE = "None (never switch)"
 
-# A few-step distill by its name: a step count not followed by more digits (8step, 4to8step, _4step; NOT the training
-# checkpoints "V16-step00002250"), or a distill word. "Turbo" on its own does not count: Andy's "Emma Turbo" LoRAs are
-# character LoRAs.
-# [2026-12-17] + Pika flex (Andy: pika_h3_flex_ref2va_v1_bf16 is a few-step LoRA but its name has no step word)
 RULE = re.compile(r"(\d+(?:to\d+)?[ _-]?step(?!\d)|lightx2v|dmad|anyflow|(?<![a-z])lcm(?![a-z])|opsd|distill|"
                   r"lightning|hyper[ _-]?sd|pika[ _-]?h3[ _-]?flex)", re.I)
 
@@ -84,7 +69,6 @@ def _match(path: str, index: dict, first: int | None = None) -> list:
 
 
 def find(model, choice: str):
-    """-> (file name or "", [patch values from it]) for the Turbo LoRA on `model` (before the node)."""
     if not choice or choice == NONE:
         return "", []
     try:

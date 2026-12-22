@@ -1,4 +1,4 @@
-"""Muse LiteCa - LiteCa feature caching for MiniMax H3 as a Muse Collective node. [2026-12-17]
+"""Muse LiteCa - LiteCa feature caching for MiniMax H3 as a Muse Collective node.
 The LiteCa node from WAS Node Suite (MIT) on LiteCa by Mian-Heng Shan et al. (Apache-2.0); see NOTICE.md."""
 
 from __future__ import annotations
@@ -19,17 +19,6 @@ CUSTOM = "custom"
 
 
 def parse_stream_ranks(text: str) -> dict[str, int]:
-    """Stream ranks from a list such as ``video:3, audio:1``.
-
-    Args:
-        text: ``name:rank`` pairs separated by commas or spaces.
-
-    Returns:
-        The rank of each named stream.
-
-    Raises:
-        ValueError: A pair is not a name, a colon and a whole number from 0 to 8.
-    """
     ranks = {}
     for part in str(text or "").replace(",", " ").split():
         name, colon, value = part.partition(":")
@@ -43,7 +32,6 @@ def parse_stream_ranks(text: str) -> dict[str, int]:
 
 
 class MuseLiteCa(io.ComfyNode):
-    """Sample some steps in full and rebuild the rest from LiteCa's caches."""
 
     @classmethod
     def define_schema(cls) -> io.Schema:
@@ -265,7 +253,6 @@ class MuseLiteCa(io.ComfyNode):
                         "them. Needs cache_device system memory or pinned memory."
                     ),
                 ),
-                # [2026-12-17] Muse Turbo switch (Andy). Added LAST so saved workflows keep their values in place.
                 io.Combo.Input(
                     "turbo_lora", options=[muse_turbo.AUTO, muse_turbo.NONE, *muse_turbo.lora_names()],
                     default=muse_turbo.AUTO, display_name="turbo LoRA", optional=True,
@@ -292,9 +279,7 @@ class MuseLiteCa(io.ComfyNode):
         )
 
     @classmethod
-    def validate_inputs(cls, turbo_lora=None):   # no **kwargs: only this input skips the list check
-        # [2026-12-17] a blank / renamed turbo LoRA choice must never stop a run (Andy's first try: '' not in list) -
-        # execute() treats anything unknown as Auto.
+    def validate_inputs(cls, turbo_lora=None):
         return True
 
     @classmethod
@@ -304,39 +289,6 @@ class MuseLiteCa(io.ComfyNode):
                 stream_ranks="", ridge=0.1, bound_low=-5.0, bound_high=5.0, fit_min_gap=1,
                 ema_alpha=0.5, cache_precision="model", cache_device="auto", schedule="fixed",
                 threshold=0.0, capture_device="gpu", turbo_lora=muse_turbo.AUTO, switch_at=12) -> io.NodeOutput:
-        """Patch the model to take steps from LiteCa's caches.
-
-        Args:
-            model: The model.
-            settings: The speed: ``quality``, ``balanced``, ``fast`` or ``custom``.
-            start_percent: Share of the run sampled in full first, under the speeds.
-            end_percent: Share of the run after which every step is full.
-            gate_rank: Feature caches kept beside the residual cache.
-            warmup_steps: Leading steps sampled in full.
-            refresh_interval: Steps between full steps after the warm-up.
-            max_order: Highest derivative of the forecast.
-            forecast: The forecaster.
-            correction: ``ttc`` or ``fixed``.
-            anchor_steps: Full steps as a list, or empty.
-            rank_policy: How many feature caches stay in use.
-            rank_tolerance: Slack an automatic rank accepts.
-            rank_scope: ``global`` or ``per_stream``.
-            basis_scope: ``shared`` or ``per_stream``.
-            stream_ranks: Rank of each named stream.
-            ridge: Ridge weight of the correction fit.
-            bound_low: Lowest correction weight.
-            bound_high: Highest correction weight.
-            fit_min_gap: Fewest steps since the last full step for a fit.
-            ema_alpha: Weight of each newer step in the ``ema`` forecast.
-            cache_precision: ``model``, ``float32`` or ``int8``.
-            cache_device: ``gpu`` or ``system memory``.
-            schedule: ``fixed`` or a host schedule.
-            threshold: The host schedule's threshold; 0 takes its own.
-            capture_device: ``gpu`` or ``system memory``.
-
-        Returns:
-            The patched model.
-        """
         chosen = liteca.Settings(
             speed=str(settings), start_percent=float(start_percent), end_percent=float(end_percent),
             gate_rank=int(gate_rank), warmup_steps=int(warmup_steps),
@@ -350,9 +302,8 @@ class MuseLiteCa(io.ComfyNode):
             schedule=str(schedule), threshold=float(threshold), capture_device=str(capture_device),
             switch_at=int(switch_at or 0),
         )
-        # [2026-12-17] Muse Turbo switch: which of the incoming model's LoRA patches are the Turbo LoRA's
         if str(turbo_lora or "") not in (muse_turbo.AUTO, muse_turbo.NONE, *muse_turbo.lora_names()):
-            turbo_lora = muse_turbo.AUTO   # [2026-12-17] blank or a LoRA that's gone -> Auto
+            turbo_lora = muse_turbo.AUTO
         turbo_name, turbo_values = muse_turbo.find(model, str(turbo_lora)) if int(switch_at or 0) else ("", [])
         chosen = dataclasses.replace(chosen, turbo=tuple(turbo_values), turbo_name=turbo_name)
         if int(switch_at or 0):
